@@ -1,0 +1,308 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  password    String
+  firstName   String
+  lastName    String
+  phone       String?
+  role        Role     @default(CUSTOMER)
+  isVerified  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Profile information
+  profile     UserProfile?
+  
+  // Relations
+  orders      Order[]
+  reviews     Review[]
+  uploads     Upload[]
+  cartItems   CartItem[]
+  addresses   Address[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id        Int     @id @default(autoincrement())
+  userId    Int     @unique
+  avatar    String?
+  bio       String?
+  website   String?
+  company   String?
+  
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("user_profiles")
+}
+
+model Address {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  type      AddressType @default(SHIPPING)
+  firstName String
+  lastName  String
+  street    String
+  city      String
+  state     String
+  zipCode   String
+  country   String
+  isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+  
+  @@map("addresses")
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  image       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  products    Product[]
+  
+  @@map("categories")
+
+}
+
+model Product {
+  id            Int       @id @default(autoincrement())
+  name          String
+  slug          String    @unique
+  description   String
+  shortDesc     String?
+  price         Decimal
+  comparePrice  Decimal?
+  sku           String?   @unique
+  categoryId    Int
+  material      String
+  printTime     String
+  difficulty    Difficulty
+  rating        Float     @default(0)
+  reviewCount   Int       @default(0)
+  stockQuantity Int       @default(0)
+  isCustomizable Boolean  @default(false)
+  isActive      Boolean   @default(true)
+  isFeatured    Boolean   @default(false)
+  weight        Float?
+  dimensions    Json?     // {length, width, height}
+  tags          String?   // JSON string of tags array
+  seoTitle      String?
+  seoDescription String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  category      Category  @relation(fields: [categoryId], references: [id])
+  images        ProductImage[]
+  reviews       Review[]
+  orderItems    OrderItem[]
+  cartItems     CartItem[]
+  
+  @@map("products")
+
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String
+  altText   String?
+  sortOrder Int     @default(0)
+  isMain    Boolean @default(false)
+  
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@map("product_images")
+
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  rating    Int      // 1-5 stars
+  title     String?
+  comment   String?
+  isVerified Boolean @default(false)
+  isApproved Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, productId])
+  @@map("reviews")
+
+}
+
+model CartItem {
+  id            Int     @id @default(autoincrement())
+  userId        Int
+  productId     Int
+  quantity      Int
+  customization Json?   // Custom options like color, text, etc.
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, productId])
+  @@map("cart_items")
+
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  orderNumber     String      @unique
+  userId          Int
+  status          OrderStatus @default(PENDING)
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod   String?
+  paymentIntentId String?     // Stripe payment intent ID
+  subtotal        Decimal
+  shipping        Decimal
+  tax             Decimal
+  discount        Decimal     @default(0)
+  total           Decimal
+  currency        String      @default("USD")
+  notes           String?
+  trackingNumber  String?
+  estimatedDelivery DateTime?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  user            User        @relation(fields: [userId], references: [id])
+  shippingAddress Address?    @relation(fields: [shippingAddressId], references: [id])
+  shippingAddressId Int?
+  items           OrderItem[]
+  
+  @@map("orders")
+
+}
+
+model OrderItem {
+  id            Int     @id @default(autoincrement())
+  orderId       Int
+  productId     Int
+  quantity      Int
+  price         Decimal
+  customization Json?   // Custom options applied to this item
+  
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [productId], references: [id])
+  
+  @@map("order_items")
+
+}
+
+model Upload {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  originalName String
+  filename     String     @unique
+  path         String
+  size         Int
+  mimetype     String
+  fileType     FileType
+  status       UploadStatus @default(PROCESSING)
+  metadata     Json?      // Additional file metadata
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("uploads")
+
+}
+
+// Enums
+enum Role {
+  CUSTOMER
+  ADMIN
+  MODERATOR
+
+
+}
+
+enum AddressType {
+  SHIPPING
+  BILLING
+
+
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  ADVANCED
+  EXPERT
+
+
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  PRINTING
+  PRINTED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+
+
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+
+
+}
+
+enum FileType {
+  MODEL_3D
+  IMAGE
+  DESIGN
+  DOCUMENT
+
+
+}
+
+enum UploadStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+  VIRUS_DETECTED
+
+
+}
