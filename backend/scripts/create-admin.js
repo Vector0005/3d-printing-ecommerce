@@ -29,7 +29,8 @@ async function createAdmin() {
         firstName: 'Admin',
         lastName: 'User',
         role: 'ADMIN',
-        isEmailVerified: true
+        isVerified: true,
+        isActive: true
       }
     });
     

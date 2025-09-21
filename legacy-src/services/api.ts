@@ -1,0 +1,19 @@
+// ... existing code ...
+// Create product expects:
+createProduct: async (productData: {
+  // ... other fields ...
+  stockQuantity?: number;  // ✅ Correct
+  // ... existing code ...
+}) => {
+  return apiClient.post('/api/products', productData);
+},
+
+// Update product expects:
+updateProduct: async (id: string, productData: {
+  // ... other fields ...
+  stock?: number;  // ❌ Different field name!
+  // ... existing code ...
+}) => {
+  return apiClient.put(`/api/products/${id}`, productData);
+},
+// ... existing code ...
